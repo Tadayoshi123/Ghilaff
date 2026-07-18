@@ -8,7 +8,9 @@ import geoalgeria from "geoalgeria";
 const dbUrl = process.env.DATABASE_URL ?? "file:./dev.db";
 const resolved =
   dbUrl.startsWith("file:") && !dbUrl.startsWith("file:/")
-    ? `file:${path.resolve(process.cwd(), dbUrl.replace(/^file:/, ""))}`
+    ? `file:${path
+        .resolve(process.cwd(), dbUrl.replace(/^file:/, ""))
+        .replace(/\\/g, "/")}`
     : dbUrl;
 const adapter = new PrismaBetterSqlite3({ url: resolved });
 const prisma = new PrismaClient({ adapter });

@@ -44,6 +44,17 @@ export async function PUT(request: Request, { params }: Params) {
   }
 
   const data = parsed.data;
+  for (const v of data.variants) {
+    try {
+      JSON.parse(v.attributes || "{}");
+    } catch {
+      return NextResponse.json(
+        { error: `Attributs JSON invalides (${v.sku})` },
+        { status: 400 }
+      );
+    }
+  }
+
   const product = await prisma.product.findUnique({
     where: { id },
     include: { variants: true },
@@ -52,9 +63,15 @@ export async function PUT(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Introuvable" }, { status: 404 });
   }
 
-  const slug = (data.slug || slugify(data.name)).slice(0, 80);
+  const baseSlug = (data.slug || slugify(data.name)).slice(0, 80);
 
   await prisma.$transaction(async (tx) => {
+    let slug = baseSlug;
+    const slugOwner = await tx.product.findUnique({ where: { slug } });
+    if (slugOwner && slugOwner.id !== id) {
+      slug = `${baseSlug}-${Date.now().toString(36)}`;
+    }
+
     await tx.product.update({
       where: { id },
       data: {
